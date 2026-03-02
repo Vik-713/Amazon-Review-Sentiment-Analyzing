@@ -1,0 +1,79 @@
+# Amazon Review Sentiment Analyzer - Detailed File-by-File Explanation
+
+Understanding customer sentiment is crucial for e-commerce. This project analyzes Amazon product reviews and automatically classifies them as positive or negative. The system relies on a Machine Learning backend that provides predictions for a modern React frontend interface.
+
+---
+
+## 📂 Root Directory: `Amazon_Review_sentiment-analyser-main/`
+
+### `README.md`
+- **Purpose**: The main documentation file for the repository.
+- **Contents**: Explains the business problem (understanding customer sentiment) and the economic concepts applied (Demand-Supply, Revenue Optimization, Pricing Strategy, Risk Analysis). It lists the core AI techniques utilized (Logistic Regression, TF-IDF, K-Means Clustering), links to the 3.6GB Kaggle dataset, and provides an execution guide explaining how to automatically download data and train the model via the notebook.
+
+### `sentiment-analysis-amazon-reviews.ipynb`
+- **Purpose**: This is the core data science, model training, and deployment engine.
+- **Detailed Step-by-Step Contents**: 
+  1. **Setup**: Installs libraries like `pandas` (for dataframes), `scikit-learn` (for ML models), `matplotlib` (for graphs), and `kagglehub` (for secure dataset downloads).
+  2. **Data Loading**: Authenticates with Kaggle, downloads the massive dataset directly to the system's cache, loads 500,000 rows, and restandardizes the labels so that Negative = 0 and Positive = 1.
+  3. **EDA (Exploratory Data Analysis)**: Groups data to check class balance (to avoid model bias) and calculates how long reviews typically are.
+  4. **Text Preprocessing**: Defines `clean_text()`, a vital Python function using Regex (`re.sub`). It strips out messy HTML tags, unusual punctuation, and emojis. This prevents the ML model from wasting computations on useless characters.
+  5. **Feature Extraction (TF-IDF)**: Uses Scikit-learn's `TfidfVectorizer`. ML models only understand numbers, so this turns physical text words ("amazing", "terrible") into a numerical matrix based on how frequently those words appear, keeping only the top 5,000 most significant words.
+  6. **Model Training**: 
+     - *Logistic Regression (Supervised)*: Learns the weights of positive vs negative words from labeled training data.
+     - *K-Means (Unsupervised)*: Blindly plots the data in a mathematical space and finds 2 natural groupings/clusters.
+  7. **Business Simulation**: Simulates a financial linear regression to show how improving "Sentiment Score" theoretically increases "Sales Volume."
+  8. **Model Deployment**: Converts the trained models into lightweight `.joblib` files and programmatically uploads them to a Hugging Face model repository (`sahilskadam/amazon-sentiment-api`), making the model available via a live REST API.
+
+### `.gitignore`
+- **Purpose**: Prevents Git from tracking local system files, downloaded multi-gigabyte datasets, or generated model `.joblib` files that shouldn't be pushed to public code repositories.
+
+---
+
+## 📂 Frontend Directory: `amazon-review-frontend/`
+This folder contains the modern web application interface built with React 19, Vite, and TailwindCSS v4. It sends user text to the Hugging Face API to get a sentiment score.
+
+### Configuration Files
+* **`package.json`**: The heart of the Node.js project. It lists the project name, execution scripts (`npm run dev`), and all installed packages (React, React-DOM, Tailwind, Lucide React icons, Radix UI).
+* **`package-lock.json`**: An auto-generated file that permanently locks the exact version of every dependency, ensuring the app works identically on any other computer.
+* **`vite.config.js`**: Settings for Vite, the ultra-fast build tool and development server, instructing it to inject the React development plugins.
+* **`tailwind.config.js`**: Settings for the Tailwind CSS framework, allowing developers to define custom colors, fonts, and specify which files Tailwind should scan to generate CSS styles.
+* **`postcss.config.js`**: Settings for PostCSS, a tool that formats the raw Tailwind CSS code so all web browsers can understand it (adding things like vendor prefixes).
+* **`eslint.config.js`**: Rules for ESLint, an automatic code-quality scanner that prevents bad coding practices and formatting errors in the React files.
+* **`tsconfig.json`**: Settings for TypeScript tooling. Though the codebase is mostly JSX/JavaScript, Vite uses this file to configure editor intellisense and path resolution.
+
+### Static Entry Files
+* **`index.html`**: The very first file loaded by the web browser. It contains a blank `<div id="root"></div>`. React hooks into this ID and dynamically paints the entire user interface inside it.
+* **`public/` (Directory)**: Stores static assets (like the site favicon or logos) that don't need to be processed by Vite.
+
+---
+
+## 📂 Source Code Directory: `amazon-review-frontend/src/`
+This is where all the actual custom UI logic and components are written.
+
+* **`main.jsx`**
+  - **Purpose**: The absolute starting point of the React application.
+  - **Function**: It imports the raw CSS (`index.css`), imports the main `<App />` component, grabs the `<div id="root">` from the `index.html`, and renders the `<App />` precisely into that `div`.
+
+* **`App.jsx`**
+  - **Purpose**: The main web layout and logical brain of the frontend.
+  - **Function**: 
+    - At the top, it utilizes React hooks like `useState` to manage the system memory: holding the text the user types (`review`), the result of the API call (`result`), and loading/error states.
+    - Inside `analyzeSentiment()`, it triggers a fetch POST request. It sends the user's typed review to the live Hugging Face API (`https://sahilskadam-amazon-sentiment-api.hf.space/predict`).
+    - The bottom half is the JSX output (HTML with JavaScript). It generates the clean dark-mode-ready layout, the `<Textarea />` for input, the submit `<Button />`, and the conditional HTML cards that display the final "Positive" or "Negative" prediction generated by the backend.
+
+* **`index.css` & `App.css`**
+  - **Purpose**: These hold global web styles. `index.css` is where Tailwind imports its core utilities (`@tailwind base; @tailwind components; @tailwind utilities;`), enabling the vast majority of the site's styling.
+
+### 📂 Nested Directory: `src/components/ui/`
+These are reusable design components created so the developer doesn't have to redefine styling rules every time they need a button or input box.
+
+* **`button.jsx`**
+  - **Purpose**: A highly customizable, reusable Button component.
+  - **Function**: It uses libraries like `class-variance-authority` (cva) and `tailwind-merge`. This allows the button to have multiple visual variants (like 'default', 'destructive', 'outline', 'ghost') and different sizes, while cleanly merging any custom CSS classes the developer adds on top of it.
+
+* **`textarea.jsx`**
+  - **Purpose**: A reusable, stylized text input box tailored for multi-line reviews.
+  - **Function**: It wraps a standard HTML `<textarea>`, applies consistent Tailwind styling (borders, padding, focus rings, disabled-state opacities), and forwards React references so the parent `App.jsx` can easily read what the user typed inside of it.
+
+### 📂 Nested Directory: `src/lib/`
+* **Purpose**: Usually reserved for utility functions. While not deeply explored here, in modern Tailwind/Radix stacks, this folder typically contains a `utils.js` file with a simple helper function (like `cn()`) that merges complex, conditional Tailwind classes seamlessly across components.
